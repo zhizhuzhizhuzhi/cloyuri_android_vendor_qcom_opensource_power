@@ -4,10 +4,35 @@ cc_library_headers {
     export_include_dirs: ["."],
 }
 
+soong_config_module_type {
+    name: "cloyuri_qti_power_defaults",
+    module_type: "cc_defaults",
+    config_namespace: "android_power_hal",
+    bool_variables: ["static_vendor_linkage"],
+    properties: ["stl", "cflags", "static_libs", "exclude_shared_libs", "ldflags"],
+}
+
+cloyuri_qti_power_defaults {
+    name: "cloyuri_qti_power_vendor_linkage_defaults",
+    soong_config_variables: {
+        static_vendor_linkage: {
+            stl: "c++_static",
+            cflags: ["-DCLOYURI_QTI_POWER_RUNTIME_CHECK"],
+            // LogMessage owns an iostream. It must use the same C++ runtime as
+            // its callers instead of the OEM vendor's older shared libbase.
+            static_libs: ["libbase"],
+            exclude_shared_libs: ["libbase"],
+            // Keep static libc++ symbols private across OEM shared-library ABI boundaries.
+            ldflags: ["-Wl,--exclude-libs,ALL"],
+        },
+    },
+}
+
 cc_binary {
     name: "android.hardware.power-service-qti",
     defaults: [
-        "android.hardware.power-ndk_shared",
+        "android.hardware.power-ndk_product_linkage",
+        "cloyuri_qti_power_vendor_linkage_defaults",
     ],
     init_rc: ["android.hardware.power-service-qti.rc"],
     relative_install_path: "hw",
@@ -23,6 +48,9 @@ cc_binary {
         "-Wno-unused-variable",
     ] + select(soong_config_variable("qtipower", "interaction_boost"), {
         true: ["-DINTERACTION_BOOST"],
+        default: [],
+    }) + select(soong_config_variable("qtipower", "interaction_cpu_floor"), {
+        true: ["-DCLOYURI_INTERACTION_CPU_FLOOR"],
         default: [],
     }) + select(soong_config_variable("qtipower", "mode_ext_lib"), {
         any @ lib: ["-DMODE_EXT"],

@@ -236,6 +236,31 @@ void power_init() {
     pthread_mutex_unlock(&interaction_lock);
 }
 
+#ifdef CLOYURI_INTERACTION_CPU_FLOOR
+// Called with interaction_lock held. A timed request expires even if no
+// subsequent interaction or idle notification reaches the HAL.
+static void request_interaction_cpu_floor(struct timespec now) {
+    static struct timespec last_request;
+    static int handle = -1;
+    const int hold_ms = 250;
+    const int renew_interval_us = 120000;
+    if (last_request.tv_sec != 0 && calc_timespan_us(last_request, now) < renew_interval_us) {
+        return;
+    }
+
+    last_request = now;
+    int resources[] = {MIN_FREQ_BIG_CORE_0, 1500};
+    const int next = interaction_with_handle(0, hold_ms,
+                                            sizeof(resources) / sizeof(resources[0]), resources);
+    if (CHECK_HANDLE(next)) {
+        if (next != handle) {
+            release_boost(handle);
+        }
+        handle = next;
+    }
+}
+#endif
+
 void process_interaction_hint(void* data) {
     struct timespec cur_boost_timespec;
     long long elapsed_time;
@@ -252,6 +277,9 @@ void process_interaction_hint(void* data) {
     }
 
     clock_gettime(CLOCK_MONOTONIC, &cur_boost_timespec);
+#ifdef CLOYURI_INTERACTION_CPU_FLOOR
+    request_interaction_cpu_floor(cur_boost_timespec);
+#endif
 
     elapsed_time = calc_timespan_us(s_previous_boost_timespec, cur_boost_timespec);
     if (mState == INTERACTION_STATE_UNINITIALIZED) {
