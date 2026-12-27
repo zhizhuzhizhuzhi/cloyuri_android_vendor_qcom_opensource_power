@@ -51,6 +51,10 @@
 #include "power-common.h"
 #include "utils.h"
 
+#ifdef QTI_BOARD_SCROLL_POLICY
+#include <board_scroll_policy.h>
+#endif
+
 #define MAX_LENGTH 64
 
 static struct hint_handles handles[NUM_HINTS];
@@ -282,6 +286,10 @@ void process_interaction_hint(void* data) {
 #endif
 
     elapsed_time = calc_timespan_us(s_previous_boost_timespec, cur_boost_timespec);
+#ifdef QTI_BOARD_SCROLL_POLICY
+    board_scroll_followup(mState == INTERACTION_STATE_UNINITIALIZED &&
+                          duration == kMinInteractiveDuration, elapsed_time);
+#endif
     if (mState == INTERACTION_STATE_UNINITIALIZED) {
         // don't hint if it's been less than 250ms since last boost
         // also detect if we're doing anything resembling a fling
@@ -302,12 +310,18 @@ void process_interaction_hint(void* data) {
         }
     }
 
+#ifdef QTI_BOARD_SCROLL_POLICY
+    board_scroll_reset();
+#endif
     s_previous_boost_timespec = cur_boost_timespec;
     s_previous_duration = duration;
 
     if (mState == INTERACTION_STATE_UNINITIALIZED) {
         int interaction_handle =
                 process_boost(VENDOR_HINT_SCROLL_BOOST, duration, SCROLL_VERTICAL);
+#ifdef QTI_BOARD_SCROLL_POLICY
+        board_scroll_boost(duration);
+#endif
 
         release_boost(prev_interaction_handle);
         prev_interaction_handle = interaction_handle;

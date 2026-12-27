@@ -29,13 +29,24 @@
 
 #include "Power.h"
 
+#ifdef CLOYURI_QTI_POWER_RUNTIME_CHECK
+#include <cstdio>
+#include <cstring>
+#endif
+
 #include <android-base/logging.h>
 #include <android/binder_manager.h>
 #include <android/binder_process.h>
 
 using aidl::android::hardware::power::impl::Power;
 
-int main() {
+int main([[maybe_unused]] int argc, [[maybe_unused]] char** argv) {
+#ifdef CLOYURI_QTI_POWER_RUNTIME_CHECK
+    if (argc == 2 && std::strcmp(argv[1], "--check-runtime") == 0) {
+        std::puts("QTI_POWER_RUNTIME_OK");
+        return 0;
+    }
+#endif
     ABinderProcess_setThreadPoolMaxThreadCount(0);
     std::shared_ptr<Power> vib = ndk::SharedRefBase::make<Power>();
     const std::string instance = std::string() + Power::descriptor + "/default";

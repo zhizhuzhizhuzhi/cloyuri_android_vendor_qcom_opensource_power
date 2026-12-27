@@ -52,6 +52,9 @@ cc_binary {
     }) + select(soong_config_variable("qtipower", "interaction_cpu_floor"), {
         true: ["-DCLOYURI_INTERACTION_CPU_FLOOR"],
         default: [],
+    }) + select(soong_config_variable("qtipower", "scroll_policy_headers"), {
+        any @ policy: ["-DQTI_BOARD_SCROLL_POLICY"],
+        default: [],
     }) + select(soong_config_variable("qtipower", "mode_ext_lib"), {
         any @ lib: ["-DMODE_EXT"],
         default: [],
@@ -84,7 +87,10 @@ cc_binary {
 
     header_libs: [
         "libhardware_headers",
-    ] + select(soong_config_variable("qtidisplay", "headers_namespace"), {
+    ] + select(soong_config_variable("qtipower", "scroll_policy_headers"), {
+        any @ policy: [policy],
+        default: [],
+    }) + select(soong_config_variable("qtidisplay", "headers_namespace"), {
         any @ flag_val: ["//" + flag_val + ":display_intf_headers"],
         default: [],
     }),
